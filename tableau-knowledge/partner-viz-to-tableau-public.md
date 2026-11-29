@@ -42,6 +42,19 @@ This doc is the playbook for the next one, with the traps we hit, in order. Deta
 | The Back button covered the app's title | The space it reserves only worked for one app layout | The viz page shell |
 | Tableau Public would not save the workbook | Tableau Public needs a data source | [`../templates/placeholder.csv`](../templates/placeholder.csv) |
 
+## Traps getting the data out of Tableau
+
+Andy Holt's Claude reported these on 11/28/2026 while it pulled his data for a viz page.
+They are about the data, so no tool fixes them. Check each one before you build the CSV.
+
+| Trap | What to do |
+|---|---|
+| The chat's Tableau connector returns query rows into the conversation | Use it to check field names and totals. Do not export data through it: millions of rows cannot fit in a chat. Export from Tableau Desktop or from the source system |
+| A VizQL Data Service query rejects `"function": "NONE"` on a measure | Give every measure a real aggregation (`SUM`, `AVG`, `COUNT`). Ask for a dimension with no `function` at all |
+| A data source with no unique row id merges identical rows | Two rows that match on every field collapse into one when a query groups by all of them, so the export comes up short. Add a row id before you export, then check the export's row count against `COUNT` in Tableau |
+| A downloaded `.tdsx` extract has no calculated fields | The extract holds the base columns only. Rebuild each calculation in the script that makes the CSV, and check its totals against the workbook |
+| An app that counts with `COUNT(1)` gives wrong numbers on a pre-summed CSV | It counts rows, not the count column. Ship one row per record, or change the app to sum the count column ([`data-apps-on-tableau-public.md`](data-apps-on-tableau-public.md)) |
+
 ## Tile pages: what makes them slow, and how to tell
 
 Andy's numbers, measured on the live page before the rollup fix:
