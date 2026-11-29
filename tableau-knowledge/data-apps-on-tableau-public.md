@@ -194,6 +194,35 @@ python tools/ctab.py vizpage publish --name "My App" --extension ID --csv data.c
 - Plain legacy JS that sets globals must do so on `window` (`window.LL = ...`): the bundler wraps every file in a
   function scope, so a bare top-level `var LL` is not global.
 
+## Use C-Tableau's shared data, no CSV needed
+
+A Tableau data app looks its data up by data source name. On Tableau Public you cannot connect live data, so C-Tableau serves the data from a viz page. For common sample data you do not have to upload anything: C-Tableau keeps one shared copy and your page points at it.
+
+Today there is one shared set:
+
+| Name | What it is | Data source name your app sees |
+|---|---|---|
+| `superstore` | Tableau's Sample Superstore, 10,194 order lines, plus the `Returns` data source | `Sample - Superstore` and `Returns` |
+
+List what is available any time:
+
+    python ctab.py shared list
+
+Publish your data app on it:
+
+    python ctab.py vizpage publish --name "My Superstore app" --extension YOUR_EXTENSION_ID --shared-data superstore --map measure=Sales
+
+* `--shared-data superstore` uses the newest version. `superstore@1` pins version 1, so a later version never changes your page.
+* The shared copy costs you no storage and does not count toward your 30 MB page limit. You upload no CSV, and `--csv`, `--datasource` and `--source` are not used with it, because the set already defines the data source names your app looks up.
+* `--map` links your extension's encoding ids to the set's columns. `python ctab.py shared list` prints each set's columns.
+* Your page counts as one of your free viz pages like any other (3 free, unlimited with C-Tableau Unlimited).
+* To move a page to another set or version later: `python ctab.py vizpage publish-again SLUG --shared-data superstore@2`.
+* In the account app, a new viz page asks where the data comes from: pick "Use a shared data set".
+
+If a set is retired, pages already using it keep working. New pages cannot pick it.
+
+Your app code does not change. It still calls `tableau.extensions.workbook.getAllDataSourcesAsync()` and finds `Sample - Superstore` by name.
+
 ## When your data is too big for a viz page
 
 A data app does not hold data. It asks the data source a new question

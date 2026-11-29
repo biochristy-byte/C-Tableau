@@ -17,6 +17,13 @@
     python ctab.py vizpage publish --name "Big Map" --extension EXT_ID --tiles TILES_DIR [--map enc=Field ...] [--settings s.json] [--slug big-map] [--visibility public|private]
     python ctab.py vizpage publish-again SLUG --tiles TILES_DIR     (a new tile package for a tile page; the old one is deleted after the swap)
         (tile pages: TILES_DIR is a ctab-tiles v1 package built by C-Tableau's tools/ctab_tiles.py; 300 MB and 20,000 files per package, 1 GB per account with the unlock)
+    python ctab.py vizpage publish --name "My app" --extension EXT_ID --shared-data superstore [--map enc=Column ...] [--settings s.json] [--prefix P] [--slug my-app] [--visibility public|private]
+        (a SHARED data set, uploaded once by a C-Tableau admin: no CSV, no upload, and no storage counted against you. NAME is the latest version, NAME@2 pins version 2.
+         It cannot be combined with --csv, --tiles, --datasource or --source: the set defines the data and its data source names. See: python ctab.py shared list)
+    python ctab.py vizpage publish-again SLUG --shared-data NAME[@VERSION]     (switch a page to a shared data set or to another version of it)
+    python ctab.py shared list                                              (the shared data sets you can use: name, version, rows, columns)
+    python ctab.py shared upload NAME --csv data.csv --datasource "Sample - Superstore" --title "Sample Superstore" [--description TEXT] [--source Returns.csv ...]    (admins only)
+    python ctab.py shared retire NAME@VERSION                              (admins only: new pages cannot pick it; pages already using it keep working)
     python ctab.py vizpage visibility SLUG public|private   (public = listed in the C-Tableau viz gallery; your link works either way)
     python ctab.py vizpage list | status SLUG | unpublish SLUG | publish-again SLUG | delete SLUG
     python ctab.py vizpage poster SLUG --capture [--size 1280x790] [--accept-unsettled]    (open the live page in Playwright, wait until it settles, upload the picture)
@@ -428,12 +435,12 @@ def cmd_list():
         print(f'{r["id"]}  {r["status"]:9} {r["visibility"]:8} v{r["version"]}  {r["name"]}' + (f'  (reason: {r["reject_reason"]})' if r.get('reject_reason') else ''))
 
 
-def csv_data(path):
+def csv_data(path, limit=5 * 1024 * 1024):
     import csv, re
     num = re.compile(r'^-?\d+(\.\d+)?([eE][-+]?\d+)?$')
     raw = Path(path).read_bytes()
-    if len(raw) > 5 * 1024 * 1024:
-        raise CtabError('The CSV is over 5 MB.')
+    if len(raw) > limit:
+        raise CtabError(f'The CSV is over {limit // 1048576} MB.')
     rows = list(csv.reader(raw.decode('utf-8-sig').splitlines(), strict=False))
     rows = [r for r in rows if r and any(c != '' for c in r)]
     if len(rows) < 2:
@@ -659,6 +666,67 @@ def cmd_poster(rest):
     return 0
 
 
+SHARED_REF = re.compile(r'^([a-z0-9]+(?:-[a-z0-9]+)*)(?:@([1-9][0-9]{0,5}))?$')
+
+
+def shared_ref(v):
+    m = SHARED_REF.match(v or '')
+    if not m:
+        raise CtabError('A shared data set is NAME (the latest version) or NAME@VERSION, for example superstore or superstore@2. Run: python ctab.py shared list')
+    return v
+
+
+def cmd_shared(a):
+    if not a:
+        print(__doc__); return 2
+    sub, rest = a[0], a[1:]
+    if sub == 'list' and not rest:
+        sets = call('GET', '/shared')['shared']
+        if not sets:
+            print('No shared data sets yet.')
+        for r in sets:
+            print(f'{r["name"] + "@" + str(r["version"]):24} {r["row_count"]:>7} rows  {len(r["columns"])} columns  {"(latest)" if r.get("latest") else "        "}  {r["title"]}  [data source: {r["datasource"]}]')
+            print(f'{"":24} columns: {", ".join(r["columns"])}')
+        print('Use one with: python ctab.py vizpage publish --name "My app" --extension EXT_ID --shared-data NAME[@VERSION] --map enc=Column')
+        return 0
+    if sub == 'retire' and len(rest) == 1:
+        m = SHARED_REF.match(rest[0])
+        if not m or not m.group(2):
+            raise CtabError('Say which version: python ctab.py shared retire NAME@VERSION')
+        r = call('POST', f'/shared/{m.group(1)}/{m.group(2)}/retire', {})
+        print(f'{r["name"]}@{r["version"]} is retired. {r.get("note", "")}')
+        return 0
+    if sub == 'upload' and rest:
+        name, opt, srcs, i = rest[0], {}, [], 1
+        while i < len(rest):
+            k = rest[i]
+            if k in ('--csv', '--datasource', '--title', '--description') and i + 1 < len(rest):
+                opt[k[2:]] = rest[i + 1]; i += 2
+            elif k == '--source' and i + 1 < len(rest):
+                srcs.append(rest[i + 1]); i += 2
+            else:
+                raise CtabError(f'Unknown or incomplete option: {k}')
+        if not re.match(r'^[a-z0-9]+(-[a-z0-9]+)*$', name) or not 2 <= len(name) <= 40:
+            raise CtabError('NAME is lowercase letters, numbers and single hyphens, 2 to 40 characters, for example superstore.')
+        for need in ('csv', 'datasource', 'title'):
+            if need not in opt:
+                raise CtabError(f'--{need} is required.')
+        if len(srcs) > 7:
+            raise CtabError('Up to 7 --source CSVs.')
+        cap = 8 * 1024 * 1024
+        data = csv_data(opt['csv'], cap)
+        if srcs:
+            data['sources'] = [dict(csv_data(f, cap), name=Path(f).stem[:100]) for f in srcs]
+        body = {'name': name, 'title': opt['title'], 'description': opt.get('description', ''), 'datasource': opt['datasource'], 'data': data}
+        if len(json.dumps(body).encode('utf-8')) > cap:
+            raise CtabError('The data set is over 8 MB as JSON. Drop columns or rows you do not need.')
+        r = call('POST', '/shared', body)
+        print(f'Shared data set {r["name"]}@{r["version"]}: {r["row_count"]} rows, {r["bytes"] / 1048576:.1f} MB.')
+        print(f'Use it with: python ctab.py vizpage publish --name "My app" --extension EXT_ID --shared-data {r["name"]} --map enc=Column')
+        return 0
+    print(__doc__); return 2
+
+
 def cmd_vizpage(a):
     if not a:
         print(__doc__); return 2
@@ -667,7 +735,14 @@ def cmd_vizpage(a):
         return cmd_poster(rest)
     if sub == 'list':
         for r in call('GET', '/vizpages')['vizpages']:
-            print(f'{r["slug"]:30} {r["status"]:12} {r.get("visibility", ""):8} {r["rows"]} rows  {r["url"]}')
+            sh = r.get('shared')
+            print(f'{r["slug"]:30} {r["status"]:12} {r.get("visibility", ""):8} {r["rows"]} rows  {r["url"]}' + (f'  [shared data: {sh["name"]} v{sh["version"]}]' if sh else ''))
+        return 0
+    if sub == 'publish-again' and len(rest) == 3 and rest[1] == '--shared-data':
+        r = call('PATCH', f'/vizpages/{rest[0]}', {'shared': shared_ref(rest[2])})
+        sh = r.get('shared') or {}
+        print(f'{r["slug"]} now uses shared data set {sh.get("name")} v{sh.get("version")}: {r.get("rows")} rows')
+        print(r['url'])
         return 0
     if sub == 'publish-again' and len(rest) == 3 and rest[1] == '--tiles':
         r = publish_tiles(rest[0], rest[2])
@@ -690,7 +765,7 @@ def cmd_vizpage(a):
         opt, maps, srcs, i = {}, {}, [], 0
         while i < len(rest):
             k = rest[i]
-            if k in ('--name', '--extension', '--csv', '--tiles', '--settings', '--prefix', '--slug', '--visibility', '--datasource') and i + 1 < len(rest):
+            if k in ('--name', '--extension', '--csv', '--tiles', '--settings', '--prefix', '--slug', '--visibility', '--datasource', '--shared-data') and i + 1 < len(rest):
                 opt[k[2:]] = rest[i + 1]; i += 2
             elif k == '--source' and i + 1 < len(rest):
                 srcs.append(rest[i + 1]); i += 2
@@ -698,6 +773,32 @@ def cmd_vizpage(a):
                 e, c = rest[i + 1].split('=', 1); maps[e] = c; i += 2
             else:
                 raise CtabError(f'Unknown or incomplete option: {k}')
+        if 'shared-data' in opt:
+            shared_ref(opt['shared-data'])
+            for bad in ('csv', 'tiles', 'datasource'):
+                if bad in opt:
+                    raise CtabError(f'--shared-data cannot be combined with --{bad}: a shared data set defines the data and its data source names.')
+            if srcs:
+                raise CtabError('--shared-data cannot be combined with --source: a shared data set already carries its extra data sources.')
+            for need in ('name', 'extension'):
+                if need not in opt:
+                    raise CtabError(f'--{need} is required.')
+            if opt.get('visibility', 'private') not in ('public', 'private'):
+                raise CtabError('--visibility must be public or private.')
+            body = {'name': opt['name'], 'extension': opt['extension'], 'mapping': maps, 'shared': opt['shared-data']}
+            if 'settings' in opt:
+                try:
+                    body['settings'] = json.loads(Path(opt['settings']).read_text(encoding='utf-8'))
+                except ValueError:
+                    raise CtabError('The settings file is not valid JSON.')
+            for k in ('prefix', 'slug', 'visibility'):
+                if k in opt:
+                    body[k] = opt[k]
+            r = call('POST', '/vizpages', body)
+            print(f'Published {r["slug"]} on shared data set {r.get("shared", opt["shared-data"])}, {r.get("visibility", "private")}')
+            print('Paste this into a Tableau Web Page object:')
+            print(r['url'])
+            return 0
         if 'tiles' in opt:
             if 'csv' in opt or srcs:
                 raise CtabError('A page holds a CSV or a tile package, not both: use --tiles OR --csv.')
@@ -765,6 +866,8 @@ def main(argv):
     c, a = argv[0], argv[1:]
     if c == 'vizpage':
         return cmd_vizpage(a)
+    if c == 'shared':
+        return cmd_shared(a)
     out = None
     if '-o' in a:
         i = a.index('-o'); out = a[i + 1]; a = a[:i] + a[i + 2:]
