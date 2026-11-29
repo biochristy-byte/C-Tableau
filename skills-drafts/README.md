@@ -1,3 +1,3 @@
 # skills-drafts
 
-Skills written and waiting for Chris's approval before they go on the C-Tableau skills shelf. The folder is currently empty.
+This folder is kept on purpose. Skills that are written but not yet approved for the C-Tableau skills shelf wait here. Nothing is waiting right now, so it holds only this note.

@@ -16,7 +16,7 @@ This doc is the playbook for the next one, with the traps we hit, in order. Deta
 | 3. Data | Partner's Claude | A CSV for each data source the app reads. For more than a viz page holds, build **tiles** | [`data-apps-on-tableau-public.md`](data-apps-on-tableau-public.md) |
 | 4. Build | Partner's Claude | Data app: the `.twbx`. Tableau Next app: `python tools/ctab_next.py build <app folder> --out <new folder> --csv data.csv`, repeated until GREEN with every field matched | [`tableau-next-data-apps.md`](tableau-next-data-apps.md) |
 | 5. Upload | Partner's Claude | `python tools/ctab.py upload <folder> --app`. A later change uses `ctab.py update <id> <folder>`, so the id and the viz page stay the same | [`data-apps-on-tableau-public.md`](data-apps-on-tableau-public.md) |
-| 6. Approve | Chris | Admin. Each upload and each new version waits for this | |
+| 6. Approve | Partner asks, C-Tableau admin approves | Ask the C-Tableau admin (Chris) to approve the upload. Each upload and each new version waits for this. A tile package is capped at 300 MB by default. For a bigger one, also ask for the 1 GB package unlock before you upload, and run `check --package-limit-mb 1024`. The UK Crime package was 501 MB before the 1.2 rebuild, so it needed the unlock | |
 | 7. Viz page | Partner's Claude | `ctab.py vizpage publish ... --visibility private`. Open it without `?embed=1` and check the charts and the totals against the source | |
 | 8. Go public | Partner says yes | `ctab.py vizpage visibility <slug> public`. A partner who wants every page public can add the line `CTAB_VIZPAGE_VISIBILITY=public` to their `ctab.env`; `--visibility private` still overrides it for a single page | |
 | 9. Tableau Public | Partner, in their own Tableau Public sign-in | Connect [`../templates/placeholder.csv`](../templates/placeholder.csv), add a fixed-size dashboard with a Web Page object set to `<page URL>?embed=1`, set Outer Padding to 0 and the shading to the page's background hex, then use File > Save to Tableau Public As. **Never press Ctrl+S** | [`extension-on-tableau-public.md`](extension-on-tableau-public.md) sections 5 and 6, [`never-ctrl-s-on-public.md`](never-ctrl-s-on-public.md) |
@@ -104,6 +104,18 @@ Both slow rows above are fixed in the builder and the page engine. Nothing in th
 - **Budget order.** Rollups go first, then edges, then detail rollups smallest-first. A set larger than 5% of the detail rows is skipped (`--drollup-max-share 0.05`). A package may hold at most 20,000 files and 100 folders, and Andy's raw tiles alone use 9,187 of those files.
 - **The scope filter decides which detail rollups help.** Every query Andy's panel sends carries `[Reported by] <> 'British Transport Police'`. So only detail rollups that keep `Reported by` can answer it. Check what filters an app always sends before choosing `--detail` fields.
 - **Memory.** His first 1.2 build peaked at 9.15 GB of RAM. `--memory-limit` (default `4GB`) caps DuckDB and spills to disk instead.
+
+To build a package for your own data, run this from the folder that holds it. Replace each placeholder:
+
+```
+git pull
+python -P tools/ctab_tiles.py build --input <your.csv or your.parquet> --datasource "<data source name>" --lat <lat column> --lon <lon column> --dims "<date column>:date,<dim 1>,<dim 2>" --detail "<detail field 1>,<detail field 2>" --levels <cell sizes, largest first, e.g. 1,0.5,0.25,0.1> --memory-limit 4GB --out <output folder>/
+python -P tools/ctab_tiles.py check <output folder>/
+```
+
+Add `--package-limit-mb 1024` to `check` only after the admin has unlocked the 1 GB limit for you. Run `python -P tools/ctab_tiles.py build --help` for every flag, such as `--tile-for-level`, `--detail-tile` and `--month-floor`.
+
+#### Case study: Andy's UK Crime rebuild
 
 Andy's rebuild, from the folder that holds his data:
 

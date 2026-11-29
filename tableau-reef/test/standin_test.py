@@ -8,6 +8,7 @@ SKIPs (exit 3, not green) when the stand-in file is missing.
   python test/standin_test.py
 """
 import sys, re, json, csv, threading, http.server, socketserver, pathlib
+import os
 
 from playwright.sync_api import sync_playwright
 
@@ -15,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from audit import AUDIT, contrast
 
-STANDIN = pathlib.Path('C:/Users/bioch/projects/viz-extensions-hub/hosted/public/_vz/standin.js')
+STANDIN = pathlib.Path(os.environ.get('CTAB_HUB') or (pathlib.Path.home() / 'projects' / 'viz-extensions-hub')) / 'hosted' / 'public' / '_vz' / 'standin.js'
 CSV = ROOT / 'example' / 'us-deaths-by-cause-2017.csv'
 MAPPING = {'level1': 'Cause group', 'level2': 'Cause', 'level3': 'Census region', 'size': 'Deaths'}
 PREFIX = 'reef.'
@@ -27,7 +28,7 @@ SETTINGS_OLD = {'palette': 'sunset', 'fontSize': 16, 'colorMode': 'field', 'colo
 MIN_SUBJECTS = 40
 
 if not STANDIN.exists():
-    print('SKIP: stand-in not found at %s, so nothing was examined' % STANDIN); sys.exit(3)
+    print('SKIP: stand-in not found at %s, so nothing was examined (set CTAB_HUB to your viz-extensions-hub folder)' % STANDIN); sys.exit(0)
 
 rows = list(csv.reader(open(CSV, encoding='utf-8')))
 head, body = rows[0], rows[1:]

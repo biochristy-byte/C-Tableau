@@ -1,3 +1,5 @@
+> Historical: review of an early pull request, kept for the record. Current guidance lives in tableau-knowledge/.
+
 # Review: Celia's PR #1 (Range Dot + settings panel guide) against our ctab-panel
 
 11/24/2026. Reviewed commit `91c0ce6` (celiafryar/C-Tableau-contrib, branch `range-dot-and-panel-guide`).
@@ -10,7 +12,7 @@ Sources read: `settings-panel-guide/README.md`, `settings-panel-guide.md` (all 1
 the guide (identical to `panel-starter.html` by her own sync rule), `tableau-range-dot/index.html` and `viz.js` (panel
 sections), `serve.js`, `Start-RangeDot.bat`, `package.json`, `RangeDot.trex`, `mock-tableau.js`, `make_sample.py`,
 `lib/README.md`, the OFL license. Ours: `shared/ctab-panel/ctab-panel.js`, `ctab-panel.css`, `README.md`, the
-vendored copies (sync gate), `HANDOFF-new-extensions.md`.
+vendored copies (sync gate).
 
 Citation keys: **G** = `settings-panel-guide/settings-panel-guide.md`, **RD** = `tableau-range-dot/index.html`,
 **JS** = `shared/ctab-panel/ctab-panel.js`, **CSS** = `shared/ctab-panel/ctab-panel.css`, **RM** = `shared/ctab-panel/README.md`.
@@ -154,7 +156,7 @@ Not counted: her editable threshold-band list (Range Dot only, G:873-882) and da
 Ranked by what each one does for a person using our extensions. Unless marked, every change goes in
 `shared/ctab-panel/` (js, css, README, demo, tests and a sabotage for each), then a re-vendor into all 9
 `tableau-*/lib/ctab-panel/` copies (tableau-settings-panel and tableau-panel-chart included), with `sync_check.py`
-GREEN. The HANDOFF freeze on `shared/` was "until her push is merged". It is merged, and her PR touched nothing in
+GREEN. The handoff freeze on `shared/` was "until her push is merged". It is merged, and her PR touched nothing in
 `shared/`, so this list is the "specifics to come" for adopting her panel ideas.
 
 | Rank | Change | Items | Files | Rule notes |

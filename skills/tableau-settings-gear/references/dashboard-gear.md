@@ -1,6 +1,6 @@
 # Dashboard gear: parameters, filters, presets, reset
 
-All facts from `C:/Users/bioch/projects/retired-extensions/tableau-settings-panel/`: `src/js/model.js`
+All facts from the Settings Panel extension (source: retired extensions, not shipped): `src/js/model.js`
 (Tableau calls, snapshots, presets, search), `src/js/app.js` (boot, events, zone fit),
 `src/js/panel.js` (UI), `settings-panel.trex`.
 

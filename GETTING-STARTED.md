@@ -10,8 +10,11 @@ rules, the recipes and the safety rails already loaded.
 | Claude Code | the assistant that reads this folder and works with you | claude.com/claude-code |
 | Tableau Desktop or Tableau Public Desktop | where the vizzes get built | tableau.com |
 | Git | to download this folder and pull updates | git-scm.com |
-| Python 3.11 | only for the scripts in `tableau-knowledge/tools/` and `narration-sync/` | python.org |
-| A C-Tableau account and API key | only to host an extension or a viz page for Tableau Public | section 8 below |
+| Python 3.9 or newer (3.11 or newer for the `python -P` commands in the `tools/ctab_*` docs) | the scripts in `tableau-knowledge/tools/`, `narration-sync/` and `tools/` | python.org |
+| `pip install duckdb` | only to build map tile packages with `tools/ctab_tiles.py` | pip |
+| Node 18 or newer | only to convert a Tableau Next app with `tools/ctab_next.py` | nodejs.org (the LTS button) |
+| Playwright and its Chromium: `pip install playwright`, then `python -m playwright install chromium` | only to capture a poster with `python tools/ctab.py vizpage poster <slug> --capture` | pip |
+| A C-Tableau account and API key | only to host an extension or a viz page for Tableau Public | section 9 below |
 
 ## 2. Download this folder
 
@@ -65,7 +68,7 @@ Open Claude Code in your Tableau folder and paste one of these:
 - `/tableau-scrubs Here is my CSV. Tell me what one row is, what is dirty, and what to fix before Tableau.`
 - `Read tableau-knowledge/house-style.md and review this dashboard screenshot against every rule.`
 - `I want to build a waffle chart with map layers. Walk me through it shelf by shelf.`
-- `Check the contrast of white text on #4E79A7.` (Claude runs `tools/a11y_check.py`.)
+- `Check the contrast of white text on #4E79A7.` (Claude runs `tableau-knowledge/tools/a11y_check.py`.)
 - `/narration-sync my-tip base.mp4 voice.m4a` to pair a silent screen recording with a voiceover.
 
 ## 6. The three rules that save you
@@ -76,11 +79,11 @@ Open Claude Code in your Tableau folder and paste one of these:
    fool the eye.
 3. **Grain first.** Before any chart, say what one row is. Most wrong numbers start there.
 
-## Ports for viz extensions
+## 7. Ports for viz extensions
 
 Each viz extension runs a small local server, and its `.trex` file points at that server's port. Two extensions on one port break each other. Never pick a port by hand. Tell Claude to run `python tools/port.py <extension-id>` first and use the number it prints (it saves it in `ports.json`, so commit that file). `python tools/port.py --check` finds clashes; `python tools/port.py --apply <extension-id> <folder>` moves a folder to its registered port.
 
-## 7. Where everything is
+## 8. Where everything is
 
 | Folder | What is inside |
 |---|---|
@@ -89,8 +92,16 @@ Each viz extension runs a small local server, and its `.trex` file points at tha
 | `narration-sync/` | the screen-recording-plus-voiceover skill |
 | `tableau-garden-petals/` | the flower-chart viz extension. Double-click `Start-Petals.bat`, then read `START-HERE.txt` |
 | `tableau-lollipop/` | the lollipop-chart viz extension. Double-click `Start-Lollipop.bat`, then read `START-HERE.txt` |
+| `tableau-depth-lines/` | density contours drawn like a bathymetry map, from a scatter. Start with `Start-DepthLines.bat` and its `README.md` |
+| `tableau-neurons/` | hierarchical edge bundling: nodes on a circle with links that bend through group hubs. Double-click `Start-Neurons.bat`, then read `START-HERE.txt` |
+| `tableau-radar/` | a radar (spider) chart, one spoke per axis value and one outline per series. Double-click `Start-Radar.bat`, then read `START-HERE.txt` |
+| `tableau-range-dot/` | shows where one member sits against a group, column by column, with range and middle-half bands. Start with `Start-RangeDot.bat` and its `README.md` |
+| `tableau-reef/` | nested circle packing in a reef palette, with click-to-zoom. Double-click `Start-Reef.bat`, then read `START-HERE.txt` |
+| `tableau-schools/` | clustered bubbles that swim into schools by category, with no overlaps. Double-click `Start-Schools.bat`, then read `START-HERE.txt` |
+| `tableau-sketchbook/` | hand-drawn bar, line and dot charts. Start with `Start-Sketchbook.bat` and its `README.md` |
+| `tableau-tide-lines/` | a ridgeline (joy plot) with an ocean-tide gradient. Double-click `Start-TideLines.bat`, then read `START-HERE.txt` |
 
-## 8. Host an extension or a viz page on C-Tableau
+## 9. Host an extension or a viz page on C-Tableau
 
 C-Tableau hosts viz extensions and standalone viz pages at https://c-tableau.netlify.app, so a
 Tableau Public workbook can show them. You need an account, and Claude needs an API key.
@@ -124,7 +135,7 @@ File > Save to Tableau Public As. Never press Ctrl+S. The full walk-through is i
 `tableau-knowledge/extension-on-tableau-public.md` sections 5 and 6. A partner with a Claude
 follows `tableau-knowledge/partner-viz-to-tableau-public.md` end to end.
 
-## 9. Teach it back
+## 10. Teach it back
 
 When a session teaches you something (a trick, a trap, a rule from a talk), tell Claude:
 "add this to the knowledge folder with where it came from." New house rules continue the numbering.

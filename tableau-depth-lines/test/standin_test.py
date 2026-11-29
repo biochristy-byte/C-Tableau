@@ -5,10 +5,11 @@ with and without a prefix (what Copy settings produces), and flat prefixed strin
 settings. Also the Exit pill must not cover the chart. SKIP (not PASS) if the hub
 file is missing. Run: python test/standin_test.py"""
 import csv, json, pathlib, socket, subprocess, sys, time, urllib.parse
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STANDIN = pathlib.Path('C:/Users/bioch/projects/viz-extensions-hub/hosted/public/_vz/standin.js')
+STANDIN = pathlib.Path(os.environ.get('CTAB_HUB') or (pathlib.Path.home() / 'projects' / 'viz-extensions-hub')) / 'hosted' / 'public' / '_vz' / 'standin.js'
 PORT = 8772
 fails, checks = [], 0
 

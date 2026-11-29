@@ -1,6 +1,6 @@
 # In-viz gear: a multi chart type viz extension
 
-All facts from `C:/Users/bioch/projects/retired-extensions/tableau-panel-chart/` (Panel Chart), built on
+All facts from the Panel Chart extension (source: retired extensions, not shipped), built on
 the shared library `shared/ctab-panel/` (API: `shared/ctab-panel/README.md`).
 
 ## Manifest (`panel-chart.trex`)

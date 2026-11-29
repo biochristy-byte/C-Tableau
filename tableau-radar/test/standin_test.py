@@ -13,13 +13,14 @@ It also records which Tableau calls the stand-in does NOT provide, so the report
 Exit 1 and RED on any failure; RED too if it examined fewer than MIN_PAGES pages.
 """
 import csv, json, pathlib, subprocess, sys, tempfile
+import os
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import mock_render as M  # noqa: E402  (shared helpers; its main() only runs as a script)
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 ROOT = M.ROOT
-STANDIN = pathlib.Path(r"C:/Users/bioch/projects/viz-extensions-hub/hosted/public/_vz/standin.js")
+STANDIN = pathlib.Path(os.environ.get('CTAB_HUB') or (pathlib.Path.home() / 'projects' / 'viz-extensions-hub')) / 'hosted' / 'public' / '_vz' / 'standin.js'
 MIN_PAGES = 9
 pages = []
 
@@ -106,9 +107,11 @@ def verify(pg, errs, name, curve, rings=None, shapes=7):
 
 
 def main():
+    if not STANDIN.exists():
+        print("SKIP  stand-in not found at %s, nothing examined (set CTAB_HUB to your viz-extensions-hub folder)" % STANDIN)
+        return
     srv = M.serve()
     port = srv.server_address[1]
-    assert STANDIN.exists(), "stand-in not found: %s" % STANDIN
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context()

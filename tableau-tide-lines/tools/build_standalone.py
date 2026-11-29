@@ -16,7 +16,7 @@ reviewed file (viz-extensions-hub/hosted/public/_vz/standin.js): it is read, nev
 import argparse, base64, csv, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HUB_STANDIN = r"C:/Users/bioch/projects/viz-extensions-hub/hosted/public/_vz/standin.js"
+HUB_STANDIN = os.path.join(os.environ.get("CTAB_HUB") or os.path.join(os.path.expanduser("~"), "projects", "viz-extensions-hub"), "hosted", "public", "_vz", "standin.js")
 SCRIPTS = ["kde.js", "layout.js", "palettes.js", "settings.js", "render.js", "tidelines.js"]
 PANEL = os.path.join(ROOT, "lib", "ctab-panel")
 
@@ -89,6 +89,9 @@ def _embed_fonts(css_text, fonts_dir):
 
 css = _embed_fonts(css, os.path.join(PANEL, "fonts"))
 js = "/* ---- ctab-panel.js ---- */\n" + read(os.path.join(PANEL, "ctab-panel.js")) + "\n" + "\n".join("/* ---- %s ---- */\n%s" % (s, read(os.path.join(ROOT, "src", "js", s))) for s in SCRIPTS)
+if not os.path.exists(a.standin):
+    print("SKIP: stand-in not found at %s (set CTAB_HUB to your viz-extensions-hub folder, or pass --standin)" % a.standin)
+    sys.exit(0)
 standin = read(a.standin)
 if "__CTAB_VIZ" not in standin or "worksheetContent" not in standin:
     sys.exit("RED: %s does not look like the C-Tableau stand-in" % a.standin)

@@ -1,7 +1,7 @@
 # C-Tableau
 
 Everything Chris and Claude learned building Tableau dashboards and viz extensions,
-plus two working extensions you can run. Free, MIT licensed.
+plus ten working viz extensions you can run (listed below). Free, MIT licensed.
 
 ## Get updates
 
@@ -20,7 +20,10 @@ plus two working extensions you can run. Free, MIT licensed.
 | Brainstorm chart types with Claude | [`/chart-brainstorm`](tableau-knowledge/claude-command/chart-brainstorm.md): four options from safe to showpiece, each with its build recipe |
 | Have Claude design or build Tableau work well | [`tableau-knowledge/`](tableau-knowledge/README.md). Point your Claude at it and say "read tableau-knowledge/README.md, then help me build a dashboard." |
 | Rebuild the flower garden dashboard (MM 2026 week 44, PISA and AI) | [`tableau-garden-petals/example-pisa/`](tableau-garden-petals/example-pisa/README.md): data script, exact dark settings, shelf-by-shelf steps (design inspired by *In Full Bloom* by Külli Esko) |
-| Use or copy a viz extension | [`tableau-garden-petals/`](tableau-garden-petals/README.md) (flowers, three views) or [`tableau-lollipop/`](tableau-lollipop/README.md) (84 settings) |
+| Use or copy a viz extension | Pick one from the list under this table |
+| Put a partner's app or viz on Tableau Public (hosting playbook) | [`partner-viz-to-tableau-public.md`](tableau-knowledge/partner-viz-to-tableau-public.md) (the whole path, in order), [`data-apps-on-tableau-public.md`](tableau-knowledge/data-apps-on-tableau-public.md) (data apps) and [`extension-on-tableau-public.md`](tableau-knowledge/extension-on-tableau-public.md) (viz extensions) |
+| Build map tiles for a big dataset | [`tools/ctab_tiles.py`](tools/ctab_tiles.py): builds and checks a pre-counted tile package so a viz page can draw millions of points. Needs `pip install duckdb` |
+| Convert a Tableau Next data app | [`tools/ctab_next.py`](tools/ctab_next.py): turns the app's source into a plain static web app for a C-Tableau viz page. Needs Node 18 or newer |
 | Show your own viz extension on Tableau Public (hosted page in a Web Page object) | [`tableau-knowledge/extension-on-tableau-public.md`](tableau-knowledge/extension-on-tableau-public.md): build, test, host, thumbnail, dashboard steps, publish |
 | Put a Tableau data app (`scaffold-data-app`, `queryAsync`) on Tableau Public | [`tableau-knowledge/data-apps-on-tableau-public.md`](tableau-knowledge/data-apps-on-tableau-public.md): upload the `.twbx`, give the viz page a CSV per data source, type the data source name. The app runs unchanged |
 | Host a viz extension online | **c-tableau.netlify.app**: 3 extensions free, then C-Tableau Unlimited for $2 once (unlimited hosting plus every public community extension) |
@@ -30,6 +33,23 @@ plus two working extensions you can run. Free, MIT licensed.
 | Add a settings gear to a Tableau extension (in-viz chart-type picker, or a dashboard parameter and filter gear with search, presets and reset) | [`skills/tableau-settings-gear/`](skills/tableau-settings-gear/SKILL.md), a Claude skill |
 | Use the tested scripts (build a `.twb`, check contrast, package a `.twbx`) | [`tableau-knowledge/tools/`](tableau-knowledge/tools/README.md) |
 | Stop a Tableau Public workbook from being published by accident | [`tableau-knowledge/never-ctrl-s-on-public.md`](tableau-knowledge/never-ctrl-s-on-public.md) |
+
+## The viz extensions
+
+| Folder | What it draws |
+| --- | --- |
+| [`tableau-depth-lines/`](tableau-depth-lines/README.md) | Density contours from a scatter, drawn like a bathymetry map |
+| [`tableau-garden-petals/`](tableau-garden-petals/README.md) | One flower per row, one petal per category, in three views |
+| [`tableau-lollipop/`](tableau-lollipop/README.md) | A lollipop chart with 84 settings |
+| [`tableau-neurons/`](tableau-neurons/README.md) | Hierarchical edge bundling: nodes on a circle, links bent through group hubs |
+| [`tableau-radar/`](tableau-radar/README.md) | A radar (spider) chart with a floating settings panel |
+| [`tableau-range-dot/`](tableau-range-dot/README.md) | Where one member sits against a group, column by column |
+| [`tableau-reef/`](tableau-reef/README.md) | Nested circle packing in a reef palette, with click-to-zoom |
+| [`tableau-schools/`](tableau-schools/README.md) | Clustered bubbles that settle into schools by category |
+| [`tableau-sketchbook/`](tableau-sketchbook/README.md) | Hand-drawn bar, line and dot charts |
+| [`tableau-tide-lines/`](tableau-tide-lines/README.md) | A ridgeline (joy plot) with an ocean-tide gradient |
+
+`tableau-knowledge/` is the knowledge folder, not an extension.
 
 Not included: Tableau's own Extensions API library (each extension's `lib/README.md` says how to
 get it) and the Makeover Monday data (the PISA recipe says how to reshape it).

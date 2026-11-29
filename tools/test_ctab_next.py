@@ -24,7 +24,7 @@ sys.path.insert(0, str(HERE))
 import ctab_next  # noqa: E402
 
 FIX = HERE / 'fixtures' / 'next-app'
-HUB = Path(os.environ.get('CTAB_HUB') or 'C:/Users/bioch/projects/viz-extensions-hub')
+HUB = Path(os.environ.get('CTAB_HUB') or (Path.home() / 'projects' / 'viz-extensions-hub'))
 MIN_CHECKS = 25
 RES = []
 

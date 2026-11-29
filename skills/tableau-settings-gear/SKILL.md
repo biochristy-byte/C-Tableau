@@ -7,8 +7,7 @@ argument-hint: "<viz|dashboard> <extension folder or idea>"
 # /tableau-settings-gear
 
 Two patterns came out of two retired house extensions (Panel Chart and Settings Panel). The
-extensions are retired; the patterns are not. Their source is kept in
-`C:/Users/bioch/projects/retired-extensions/` and every fact in the references cites the file it came from.
+extensions are retired; the patterns are not. Their source is not shipped (source: retired extensions, not shipped), and every fact in the references cites the file it came from.
 Facts were taken from that source; each extension shipped with its own test suite (see Step 4).
 
 ## Step 1: pick the shape

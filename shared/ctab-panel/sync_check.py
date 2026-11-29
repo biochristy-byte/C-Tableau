@@ -1,6 +1,6 @@
 """Sync gate: every extension's vendored lib/ctab-panel/ must be a byte-exact copy of shared/ctab-panel/.
 
-  python shared/ctab-panel/sync_check.py [--root C:/Users/bioch/C-Tableau]
+  python shared/ctab-panel/sync_check.py [--root <path to your C-Tableau clone>]
 
 For each <root>/tableau-*/ it compares the sha256 of every vendored file (ctab-panel.js, ctab-panel.css and every
 file in fonts/, the bundled Inter and Poppins with their OFL licenses) against shared/. Exit 1 (RED) on any mismatch, a missing vendored file, or an unexpected extra file in
