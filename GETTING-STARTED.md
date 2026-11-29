@@ -11,6 +11,7 @@ rules, the recipes and the safety rails already loaded.
 | Tableau Desktop or Tableau Public Desktop | where the vizzes get built | tableau.com |
 | Git | to download this folder and pull updates | git-scm.com |
 | Python 3.11 | only for the scripts in `tableau-knowledge/tools/` and `narration-sync/` | python.org |
+| A C-Tableau account and API key | only to host an extension or a viz page for Tableau Public | section 8 below |
 
 ## 2. Download this folder
 
@@ -89,7 +90,41 @@ Each viz extension runs a small local server, and its `.trex` file points at tha
 | `tableau-garden-petals/` | the flower-chart viz extension. Double-click `Start-Petals.bat`, then read `START-HERE.txt` |
 | `tableau-lollipop/` | the lollipop-chart viz extension. Double-click `Start-Lollipop.bat`, then read `START-HERE.txt` |
 
-## 8. Teach it back
+## 8. Host an extension or a viz page on C-Tableau
+
+C-Tableau hosts viz extensions and standalone viz pages at https://c-tableau.netlify.app, so a
+Tableau Public workbook can show them. You need an account, and Claude needs an API key.
+
+**Make an account (no password)**
+1. Open https://c-tableau.netlify.app/account/ and type your email.
+2. Type the sign-in code from the email. That creates the account and keeps you signed in on that browser.
+3. Free accounts host 3 extensions and 3 live viz pages. C-Tableau Unlimited ($2 once) lifts both limits.
+
+**Make an API key for Claude**
+1. Signed in, open **API keys and links** (https://c-tableau.netlify.app/account/#/keys).
+2. Under **Create a key**, give it a name (for example "Claude laptop"), pick how long it lasts
+   (60 days by default), and press **Create key**.
+3. Copy it right away. It starts with `ctab_` and is shown once only.
+4. Save it in a file only you can read: `%USERPROFILE%\.secrets\ctab.env` on Windows,
+   `~/.secrets/ctab.env` on a Mac. Put it on one line: `CTAB_API_KEY=ctab_...`.
+   `tools/ctab.py` reads that file itself.
+5. Check it works: `python tools/ctab.py me`. It prints your email and how many free extensions you have used, never the key.
+
+Never paste the key into a chat, a room, a commit or a screenshot. If it leaks, press Revoke on the
+same page and make a new one.
+
+**Approval.** Every upload and every new version of an extension waits for the C-Tableau admin to
+approve it. `python tools/ctab.py status <id>` shows where it stands.
+
+**The placeholder CSV for Tableau Public.** A Tableau Public workbook must have a data source, even
+when everything it shows comes from a Web Page object. Connect
+[`templates/placeholder.csv`](templates/placeholder.csv) (one column, one row). Then add a
+fixed-size dashboard with a Web Page object set to your page address plus `?embed=1`, and save with
+File > Save to Tableau Public As. Never press Ctrl+S. The full walk-through is in
+`tableau-knowledge/extension-on-tableau-public.md` sections 5 and 6. A partner with a Claude
+follows `tableau-knowledge/partner-viz-to-tableau-public.md` end to end.
+
+## 9. Teach it back
 
 When a session teaches you something (a trick, a trap, a rule from a talk), tell Claude:
 "add this to the knowledge folder with where it came from." New house rules continue the numbering.
