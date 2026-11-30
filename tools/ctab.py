@@ -424,7 +424,12 @@ def cmd_upload(folder, visibility='private', ext_id=None, app=False):
     put_all(t['id'], files)
     row = call('POST', f'/extensions/{t["id"]}/submit')
     print(f'Submitted. id {t["id"]}  status {row["status"]}  visibility {row["visibility"]}')
-    print('It waits for approval: an admin (Chris) approves it before it goes live. Check later with:  python ctab.py status ' + t['id'])
+    if row.get('auto_approved'):
+        print('Approved automatically (trusted account). It is live. After an update, the hosted copy can take up to a minute to show the new files.')
+    elif row.get('auto_approval') == 'settling':
+        print('Approving automatically in a few minutes (storage is still catching up). Nothing to do. Check with:  python ctab.py status ' + t['id'])
+    else:
+        print('It waits for approval: an admin (Chris) approves it before it goes live. Check later with:  python ctab.py status ' + t['id'])
 
 
 def cmd_list():
