@@ -47,6 +47,34 @@ Its five tabs draw from live queries. Its KPIs match an independent pandas
 calculation on the same 10,194 rows ($2,326,534 sales, $292,297 profit, 38,654 units).
 Seventeen query shapes are also checked cell by cell against pandas.
 
+## Where Tableau Desktop keeps a data app (no .twbx needed)
+
+When you build a data app inside Tableau Desktop, Desktop stores its source on your
+computer, in your Tableau repository:
+
+```
+Documents/My Tableau Repository/Packages/<package id>/
+    content/                 the app itself: index.html, its JS, CSS and images
+    extensions/data-app.trex the manifest, pointing at content/index.html
+```
+
+On many Windows machines `Documents` is `OneDrive/Documents`, and some installs name the
+root `My Tableau Repository (Beta)`. Every data app you build gets its own `<package id>`
+folder, and the .twbx you save is just that same package zipped with the workbook.
+
+So you can skip saving a .twbx and upload straight from the folder:
+
+```
+python ctab.py packages                       lists every package there, newest first, by app name, with its upload line
+python ctab.py upload "<that Packages/<id> folder>"
+python ctab.py update <extension id> "<that Packages/<id> folder>"     after you change the app in Desktop
+```
+
+ctab.py reads the folder and never changes it. It lays `content/` out as the app's root
+with the `.trex` beside `index.html`, as it does for a .twbx. If your repository lives
+somewhere else, set `CTAB_TABLEAU_REPO` to your `My Tableau Repository` folder. The .twbx
+route below still works, and you still need the CSV for each data source (step 1).
+
 ## Steps
 
 1. **Export each data source as a CSV.** The header row must hold the exact field
@@ -58,7 +86,8 @@ Seventeen query shapes are also checked cell by cell against pandas.
    extension** and pick the app's `.twbx` under **Or pick a .zip of that folder, or a
    Tableau data app .twbx**. C-Tableau takes the one
    package inside (`Packages/<id>/content/` plus its `.trex`) and leaves the workbook,
-   `Data/` and `Resources/` behind. With the CLI: `python ctab.py upload MyApp.twbx`.
+   `Data/` and `Resources/` behind. With the CLI: `python ctab.py upload MyApp.twbx`, or
+   upload the package folder Desktop keeps (see "Where Tableau Desktop keeps a data app").
    Every upload waits for approval.
 3. **Make a viz page.** Open **Viz pages**, then **New viz page**, and pick the app. Upload the
    CSV, then type the **Data source name** exactly as the workbook's Data pane shows it

@@ -11,6 +11,8 @@
     python ctab.py trex ID -o file.trex
     python ctab.py remove ID
     python ctab.py upload MyDataApp.twbx                     (a Tableau data app: its package is unpacked and uploaded)
+    python ctab.py packages                                  (data apps built in Tableau Desktop: lists Documents/My Tableau Repository/Packages, newest first, with the upload line for each)
+    python ctab.py upload "PACKAGE_FOLDER"                   (upload a data app straight from its Packages/<id> folder: no .twbx needed; the folder is only read)
     python ctab.py upload BUILD_FOLDER_OR_ZIP --app          (a compiled web app, e.g. a Tableau Next data app build: no .trex needed, one is generated)
     python ctab.py vizpage publish --name "My Viz" --extension EXT_ID --csv data.csv [--settings s.json] [--map enc=Column ...] [--prefix P] [--slug my-viz] [--visibility public|private]
         [--datasource "Sample - Superstore"] [--source Returns.csv ...]   (Tableau data apps: the data source name the app looks up, extra CSVs as extra data sources)
@@ -258,6 +260,73 @@ def unpack_data_app(path):
         return str(out)
 
 
+def is_package_folder(folder):
+    """A data app package as Tableau Desktop keeps it on disk: Documents/My Tableau Repository/Packages/<id>/ with content/ (the app)
+    and extensions/*.trex (its manifest, whose url is relative to content/)."""
+    p = Path(folder)
+    return (p / 'content').is_dir() and (p / 'extensions').is_dir() and any(x.is_file() for x in (p / 'extensions').glob('*.trex'))
+
+
+def unpack_package_folder(folder):
+    """Lay a Packages/<id> folder (or a Packages folder holding exactly one) out the way unpack_data_app lays out a .twbx:
+    content/ becomes the root and the .trex sits beside index.html. The source folder is only read, never changed."""
+    import shutil, tempfile
+    p = Path(folder)
+    if not is_package_folder(p):
+        subs = [d for d in sorted(p.iterdir()) if d.is_dir() and is_package_folder(d)]
+        if len(subs) > 1:
+            raise CtabError(f'{p} holds {len(subs)} data app packages ({", ".join(d.name for d in subs)}). Pass the one you want: {p / subs[0].name}')
+        p = subs[0]
+    out = Path(tempfile.mkdtemp(prefix='ctab_dataapp_'))
+    shutil.copytree(p / 'content', out, dirs_exist_ok=True)
+    for t in (p / 'extensions').glob('*.trex'):
+        shutil.copy2(t, out / t.name)
+    print(f'Data app package {p.name} read from {p}.')
+    return str(out)
+
+
+def package_roots():
+    """Where Tableau Desktop keeps data app packages: Documents/My Tableau Repository/Packages (OneDrive's Documents on many
+    Windows machines; some installs name the root 'My Tableau Repository (Beta)'). CTAB_TABLEAU_REPO overrides the search."""
+    home = Path.home()
+    env = os.environ.get('CTAB_TABLEAU_REPO')
+    bases = [Path(env)] if env else []
+    docs = [home / 'Documents'] + sorted(home.glob('OneDrive*/Documents'))
+    for d in docs:
+        bases += sorted(d.glob('My Tableau Repository*'))
+    return [b / 'Packages' for b in bases if (b / 'Packages').is_dir()]
+
+
+def package_name(pkg):
+    for t in sorted((pkg / 'extensions').glob('*.trex')):
+        try:
+            m = read_manifest([{'path': t.name, 'file': t}, {'path': 'index.html', 'file': t}])
+            return m['name']
+        except Exception:
+            pass
+    return ''
+
+
+def cmd_packages():
+    import datetime
+    roots = package_roots()
+    if not roots:
+        print('No Packages folder found under Documents/My Tableau Repository. Tableau Desktop makes it the first time you build a data app.'
+              ' If yours lives elsewhere, set CTAB_TABLEAU_REPO to your My Tableau Repository folder.')
+        return
+    for r in roots:
+        pkgs = sorted((d for d in r.iterdir() if d.is_dir() and is_package_folder(d)), key=lambda d: d.stat().st_mtime, reverse=True)
+        print(f'{r}  ({len(pkgs)} data app package{"" if len(pkgs) == 1 else "s"}, newest first)')
+        for d in pkgs:
+            when = datetime.datetime.fromtimestamp(d.stat().st_mtime).strftime('%Y-%m-%d %H:%M')
+            print(f'  {when}  {package_name(d) or "(no name)"}\n      python ctab.py upload "{d}"')
+
+
+def holds_packages(folder):
+    p = Path(folder)
+    return is_package_folder(p) or any(d.is_dir() and is_package_folder(d) for d in p.iterdir())
+
+
 APP_DIRS = ('dist', 'build', 'out', 'www', 'public')
 
 
@@ -399,6 +468,8 @@ def cmd_upload(folder, visibility='private', ext_id=None, app=False):
             folder = unpack_data_app(folder)
     if not Path(folder).is_dir():
         raise CtabError(f'Not a folder: {folder}')
+    if holds_packages(folder):
+        folder = unpack_package_folder(folder)
     if has_trex(folder):
         if app:
             print('  --app: a .trex is already in the folder, so it is used as is.')
@@ -884,6 +955,8 @@ def main(argv):
     if c == 'me':
         j = call('GET', '/me')
         print(f'{j["email"]}: {j["quota"]["used"]} of {j["quota"]["limit"]} free extensions used' + ('; C-Tableau Unlimited is on' if j['unlocked'] else ''))
+    elif c == 'packages' and not a:
+        cmd_packages()
     elif c == 'upload' and len(a) == 1:
         cmd_upload(a[0], vis, app=app)
     elif c == 'update' and len(a) == 2:
