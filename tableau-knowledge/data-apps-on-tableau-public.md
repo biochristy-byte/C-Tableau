@@ -49,6 +49,16 @@ Seventeen query shapes are also checked cell by cell against pandas.
 
 ## Where Tableau Desktop keeps a data app (no .twbx needed)
 
+> **Status: a proposed route, not yet run on a real Desktop install (12/04/2026).** A Tableau
+> Desktop user looked in her Packages folder and found that each data app she built is stored
+> as a viz extension (a `.trex` plus the app's files), as expected. The exact layout below is
+> still unconfirmed. `ctab.py` is covered by tests on a folder made to match it.
+> **To confirm it**, run `python tools/ctab.py packages`. It only reads the folder, uploads
+> nothing and needs no API key. If it lists your apps by name, the layout matches. If it says
+> "No Packages folder found" or lists an app as "(no name)" although you built one, share
+> the folder's file list and the `.trex` text (never your key) so the tool can be fixed. Until
+> then, the .twbx route further down is the proven one.
+
 When you build a data app inside Tableau Desktop, Desktop stores its source on your
 computer, in your Tableau repository:
 
