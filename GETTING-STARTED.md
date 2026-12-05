@@ -125,7 +125,14 @@ Never paste the key into a chat, a room, a commit or a screenshot. If it leaks, 
 same page and make a new one.
 
 **Approval.** Every upload and every new version of an extension waits for the C-Tableau admin to
-approve it. `python tools/ctab.py status <id>` shows where it stands.
+approve it, unless your account is trusted: then `ctab.py` says "Approved automatically (trusted
+account)". `python tools/ctab.py status <id>` shows where it stands.
+
+**Data apps built in Tableau Desktop.** No `.twbx` is needed. Desktop keeps each data app's source
+in `Documents/My Tableau Repository/Packages/<id>/`, with a `.trex` that points at the app. Run
+`python tools/ctab.py packages` to list them, newest first, each with its upload line. `ctab.py`
+only reads that folder. The full route is in `tableau-knowledge/data-apps-on-tableau-public.md`,
+"Where Tableau Desktop keeps a data app".
 
 **The placeholder CSV for Tableau Public.** A Tableau Public workbook must have a data source, even
 when everything it shows comes from a Web Page object. Connect
