@@ -76,6 +76,12 @@ Opening `content/index.html` straight in a browser shows "This extension is not 
 inside an iframe, desktop, or popup window. Initialization failed." That is expected: the app
 runs only inside Tableau or on a viz page, so it is not a sign the package is broken.
 
+Apps built in Tableau Studio find their data source by its id, and Studio sets that id to
+the data source's name (`Sample - Superstore`). Viz pages give each data source the same id
+since 12/06/2026, so a Studio app finds its data with no change to its code. Before that fix
+the page answered 'Datasource "Sample - Superstore" is not in this workbook'; if you patched
+your app to match by name as well, the patch still works and can stay.
+
 On many Windows machines `Documents` is `OneDrive/Documents`, and some installs name the
 root `My Tableau Repository (Beta)`. Every data app you build gets its own package
 folder, and the .twbx you save is just that same package zipped with the workbook.
