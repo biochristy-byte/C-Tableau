@@ -52,8 +52,9 @@ Seventeen query shapes are also checked cell by cell against pandas.
 > **Status: confirmed on a real Desktop install (12/05/2026).** A Tableau Desktop user showed
 > her Packages folder on screen (five data apps under `OneDrive/Documents`, each laid out exactly
 > as below), then ran `python tools/ctab.py packages` on her machine: it found all five and listed
-> each by its app name with its upload line. Not yet seen end to end: an upload from that folder
-> to a live viz page.
+> each by its app name with its upload line. She then uploaded two apps straight from their
+> Packages folders: each arrived complete (7 of 7 files for one) and was approved automatically
+> in about 7 seconds. Not yet seen from this route: the viz page step that follows.
 > If `python tools/ctab.py packages` says "No Packages folder found" or lists an app as
 > "(no name)", share the folder's file list and the `.trex` text (never your key). The .twbx
 > route further down also works.
