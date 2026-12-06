@@ -22,6 +22,20 @@ This doc is the playbook for the next one, with the traps we hit, in order. Deta
 | 9. Tableau Public | Partner, in their own Tableau Public sign-in | Connect [`../templates/placeholder.csv`](../templates/placeholder.csv), add a fixed-size dashboard with a Web Page object set to `<page URL>?embed=1`, set Outer Padding to 0 and the shading to the page's background hex, then use File > Save to Tableau Public As. **Never press Ctrl+S** | [`extension-on-tableau-public.md`](extension-on-tableau-public.md) sections 5 and 6, [`never-ctrl-s-on-public.md`](never-ctrl-s-on-public.md) |
 | 10. Check | Both Claudes | Open `https://public.tableau.com/views/<Workbook>/<Dashboard>?:showVizHome=no&:embed=y` in a clean browser and confirm the viz draws and the headline number matches | |
 
+### A plain HTML story (no data source), the short path (12/06/2026)
+
+"Where Did Nurses Go", a single self-contained `index.html` scrollytelling page, went from a local file to Tableau Public in about 15 minutes, all from the command line and Claude in Chrome:
+
+1. Put `index.html` and a one-line `package.json` (`displayName` sets the name) in a folder, then `python tools/ctab.py upload <folder> --app --visibility private`. The extension stays private because it is a one-off page, not a reusable chart.
+2. `python tools/ctab.py vizpage publish --name "..." --extension <id> --csv templates/placeholder.csv --map field=Viz --slug <slug> --visibility public`. The generated app manifest has one encoding called `field`, so map it to the placeholder's `Viz` column, or the server says `BAD_MAPPING`. A public page shows up in the Home gallery as "By <your name>".
+3. `python tools/ctab.py vizpage poster <slug> --capture --accept-unsettled`. A page that animates forever never "settles", so the first try waits 120 s and uploads nothing. Look at the PNG before you trust it.
+4. Tableau Public web authoring (Create > Viz) works for this. You do not need Desktop: Files tab > upload `placeholder.csv`, New Dashboard, Size > Fixed > Custom, then drag in a Web Page object and paste the `?embed=1` URL. Then go to Layout and set Outer Padding to 0 on BOTH the Web Page object AND its parent "Tiled" container (the container keeps 8 px of its own), and finish with Publish As.
+
+Traps in web authoring:
+- Typing a size and pressing Tab keeps the height but can throw away the width. Press Enter after each field, then reopen Size to check.
+- Publish As with an existing workbook's name overwrites it. Check the profile first; if the story already has a workbook (here the original "Where Did Nurses Go"), pick a new name.
+- Prove it published with the profile API (`public/apis/workbooks?profileName=<you>`), then open `views/<Workbook>/Dashboard1?:showVizHome=no&:embed=y` and scroll inside the frame.
+
 ## Ground rules that made it work
 
 - **The partner's Claude does every step on the partner's machine and account.** Our side ships tools, docs and skills. We never upload a partner's app or data under our account. The point is a process anyone can repeat.
