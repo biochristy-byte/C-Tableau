@@ -54,7 +54,9 @@ Seventeen query shapes are also checked cell by cell against pandas.
 > as below), then ran `python tools/ctab.py packages` on her machine: it found all five and listed
 > each by its app name with its upload line. She then uploaded two apps straight from their
 > Packages folders: each arrived complete (7 of 7 files for one) and was approved automatically
-> in about 7 seconds. Not yet seen from this route: the viz page step that follows.
+> in about 7 seconds. On 12/06 the viz page for one of them (Customer Retention Cohorts, on the
+> shared Superstore data) rendered live: 800 customers, 97.4% returning. So the whole route works,
+> from the Packages folder to a live viz page.
 > If `python tools/ctab.py packages` says "No Packages folder found" or lists an app as
 > "(no name)", share the folder's file list and the `.trex` text (never your key). The .twbx
 > route further down also works.
