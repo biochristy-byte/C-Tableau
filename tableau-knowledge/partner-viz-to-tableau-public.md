@@ -33,6 +33,8 @@ This doc is the playbook for the next one, with the traps we hit, in order. Deta
 
 Traps in web authoring:
 - Typing a size and pressing Tab keeps the height but can throw away the width. Press Enter after each field, then reopen Size to check.
+- The workbook came back as Size **Automatic** after Publish As, even though the editor showed Fixed 1400 x 880. For a responsive page that is better, because it fills each viewer's screen. If you need a fixed size, reopen the workbook after publishing and check it.
+- The gallery card stayed Tableau's generic placeholder (a 1,163-byte PNG at `static/images/.../4_3.png`) for over 10 minutes, through a second Publish, even with the poster set first. Every card that did render (Reef Gardeners, AI Garden, UK Crime) was published from Tableau Desktop. Until a web-authored card is seen to render, plan on Desktop for the final publish: File > Open from Tableau Public, then File > Save to Tableau Public As with the same name.
 - Publish As with an existing workbook's name overwrites it. Check the profile first; if the story already has a workbook (here the original "Where Did Nurses Go"), pick a new name.
 - Prove it published with the profile API (`public/apis/workbooks?profileName=<you>`), then open `views/<Workbook>/Dashboard1?:showVizHome=no&:embed=y` and scroll inside the frame.
 
