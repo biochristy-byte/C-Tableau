@@ -49,10 +49,11 @@ Seventeen query shapes are also checked cell by cell against pandas.
 
 ## Where Tableau Desktop keeps a data app (no .twbx needed)
 
-> **Status: layout confirmed on a real Desktop install (12/05/2026).** A Tableau Desktop user
-> showed her Packages folder on screen: five data apps under `OneDrive/Documents`, each laid out
-> exactly as below. `ctab.py packages` and its flattening step are tested on a file-for-file copy
-> of one of her packages. Not yet seen end to end: an upload from that folder to a live viz page.
+> **Status: confirmed on a real Desktop install (12/05/2026).** A Tableau Desktop user showed
+> her Packages folder on screen (five data apps under `OneDrive/Documents`, each laid out exactly
+> as below), then ran `python tools/ctab.py packages` on her machine: it found all five and listed
+> each by its app name with its upload line. Not yet seen end to end: an upload from that folder
+> to a live viz page.
 > If `python tools/ctab.py packages` says "No Packages folder found" or lists an app as
 > "(no name)", share the folder's file list and the `.trex` text (never your key). The .twbx
 > route further down also works.
