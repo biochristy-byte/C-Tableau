@@ -72,6 +72,13 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+
+def run_line():
+    """The command the partner typed to start this tool (python tools/ctab.py from the repo root), so a printed hint runs as is."""
+    a = sys.argv[0] if sys.argv and os.path.basename(sys.argv[0]) == 'ctab.py' else 'ctab.py'
+    return 'python ' + (f'"{a}"' if ' ' in a else a)
+
+
 API = os.environ.get('CTAB_API_URL', 'https://c-tableau.netlify.app/api/v1').rstrip('/')
 OK_EXT = set('html htm js mjs css json svg png jpg jpeg gif webp ico woff woff2 ttf otf csv txt map trex md'.split())
 NAME_OK = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._@+/-')
@@ -319,7 +326,7 @@ def cmd_packages():
         print(f'{r}  ({len(pkgs)} data app package{"" if len(pkgs) == 1 else "s"}, newest first)')
         for d in pkgs:
             when = datetime.datetime.fromtimestamp(d.stat().st_mtime).strftime('%Y-%m-%d %H:%M')
-            print(f'  {when}  {package_name(d) or "(no name)"}\n      python ctab.py upload "{d}"')
+            print(f'  {when}  {package_name(d) or "(no name)"}\n      {run_line()} upload "{d}"')
 
 
 def holds_packages(folder):
@@ -498,9 +505,9 @@ def cmd_upload(folder, visibility='private', ext_id=None, app=False):
     if row.get('auto_approved'):
         print('Approved automatically (trusted account). It is live. After an update, the hosted copy can take up to a minute to show the new files.')
     elif row.get('auto_approval') == 'settling':
-        print('Approving automatically in a few minutes (storage is still catching up). Nothing to do. Check with:  python ctab.py status ' + t['id'])
+        print('Approving automatically in a few minutes (storage is still catching up). Nothing to do. Check with:  ' + run_line() + ' status ' + t['id'])
     else:
-        print('It waits for approval: an admin (Chris) approves it before it goes live. Check later with:  python ctab.py status ' + t['id'])
+        print('It waits for approval: an admin (Chris) approves it before it goes live. Check later with:  ' + run_line() + ' status ' + t['id'])
 
 
 def cmd_list():
@@ -748,7 +755,7 @@ SHARED_REF = re.compile(r'^([a-z0-9]+(?:-[a-z0-9]+)*)(?:@([1-9][0-9]{0,5}))?$')
 def shared_ref(v):
     m = SHARED_REF.match(v or '')
     if not m:
-        raise CtabError('A shared data set is NAME (the latest version) or NAME@VERSION, for example superstore or superstore@2. Run: python ctab.py shared list')
+        raise CtabError('A shared data set is NAME (the latest version) or NAME@VERSION, for example superstore or superstore@2. Run: ' + run_line() + ' shared list')
     return v
 
 
@@ -763,12 +770,12 @@ def cmd_shared(a):
         for r in sets:
             print(f'{r["name"] + "@" + str(r["version"]):24} {r["row_count"]:>7} rows  {len(r["columns"])} columns  {"(latest)" if r.get("latest") else "        "}  {r["title"]}  [data source: {r["datasource"]}]')
             print(f'{"":24} columns: {", ".join(r["columns"])}')
-        print('Use one with: python ctab.py vizpage publish --name "My app" --extension EXT_ID --shared-data NAME[@VERSION] --map enc=Column')
+        print('Use one with: ' + run_line() + ' vizpage publish --name "My app" --extension EXT_ID --shared-data NAME[@VERSION] --map enc=Column')
         return 0
     if sub == 'retire' and len(rest) == 1:
         m = SHARED_REF.match(rest[0])
         if not m or not m.group(2):
-            raise CtabError('Say which version: python ctab.py shared retire NAME@VERSION')
+            raise CtabError('Say which version: ' + run_line() + ' shared retire NAME@VERSION')
         r = call('POST', f'/shared/{m.group(1)}/{m.group(2)}/retire', {})
         print(f'{r["name"]}@{r["version"]} is retired. {r.get("note", "")}')
         return 0
@@ -798,7 +805,7 @@ def cmd_shared(a):
             raise CtabError('The data set is over 8 MB as JSON. Drop columns or rows you do not need.')
         r = call('POST', '/shared', body)
         print(f'Shared data set {r["name"]}@{r["version"]}: {r["row_count"]} rows, {r["bytes"] / 1048576:.1f} MB.')
-        print(f'Use it with: python ctab.py vizpage publish --name "My app" --extension EXT_ID --shared-data {r["name"]} --map enc=Column')
+        print(f'Use it with: {run_line()} vizpage publish --name "My app" --extension EXT_ID --shared-data {r["name"]} --map enc=Column')
         return 0
     print(__doc__); return 2
 

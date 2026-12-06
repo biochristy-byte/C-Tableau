@@ -49,35 +49,41 @@ Seventeen query shapes are also checked cell by cell against pandas.
 
 ## Where Tableau Desktop keeps a data app (no .twbx needed)
 
-> **Status: a proposed route, not yet run on a real Desktop install (12/04/2026).** A Tableau
-> Desktop user looked in her Packages folder and found that each data app she built is stored
-> as a viz extension (a `.trex` plus the app's files), as expected. The exact layout below is
-> still unconfirmed. `ctab.py` is covered by tests on a folder made to match it.
-> **To confirm it**, run `python tools/ctab.py packages`. It only reads the folder, uploads
-> nothing and needs no API key. If it lists your apps by name, the layout matches. If it says
-> "No Packages folder found" or lists an app as "(no name)" although you built one, share
-> the folder's file list and the `.trex` text (never your key) so the tool can be fixed. Until
-> then, the .twbx route further down is the proven one.
+> **Status: layout confirmed on a real Desktop install (12/05/2026).** A Tableau Desktop user
+> showed her Packages folder on screen: five data apps under `OneDrive/Documents`, each laid out
+> exactly as below. `ctab.py packages` and its flattening step are tested on a file-for-file copy
+> of one of her packages. Not yet seen end to end: an upload from that folder to a live viz page.
+> If `python tools/ctab.py packages` says "No Packages folder found" or lists an app as
+> "(no name)", share the folder's file list and the `.trex` text (never your key). The .twbx
+> route further down also works.
 
 When you build a data app inside Tableau Desktop, Desktop stores its source on your
 computer, in your Tableau repository:
 
 ```
-Documents/My Tableau Repository/Packages/<package id>/
-    content/                 the app itself: index.html, its JS, CSS and images
-    extensions/data-app.trex the manifest, pointing at content/index.html
+Documents/My Tableau Repository/Packages/<app-name>-<8 hex>/
+    manifest.json            Desktop's own small record of the package (ctab.py ignores it)
+    content/                 the app itself
+        index.html
+        src/                 app.js, styles.css and tableau.extensions.1.latest.min.js
+    extensions/data-app.trex the manifest: a worksheet extension whose url is index.html,
+                             relative to content/
 ```
 
+Opening `content/index.html` straight in a browser shows "This extension is not running
+inside an iframe, desktop, or popup window. Initialization failed." That is expected: the app
+runs only inside Tableau or on a viz page, so it is not a sign the package is broken.
+
 On many Windows machines `Documents` is `OneDrive/Documents`, and some installs name the
-root `My Tableau Repository (Beta)`. Every data app you build gets its own `<package id>`
+root `My Tableau Repository (Beta)`. Every data app you build gets its own package
 folder, and the .twbx you save is just that same package zipped with the workbook.
 
 So you can skip saving a .twbx and upload straight from the folder:
 
 ```
-python ctab.py packages                       lists every package there, newest first, by app name, with its upload line
-python ctab.py upload "<that Packages/<id> folder>"
-python ctab.py update <extension id> "<that Packages/<id> folder>"     after you change the app in Desktop
+python tools/ctab.py packages                 lists every package there, newest first, by app name, with its upload line
+python tools/ctab.py upload "<that Packages/<id> folder>"
+python tools/ctab.py update <extension id> "<that Packages/<id> folder>"     after you change the app in Desktop
 ```
 
 ctab.py reads the folder and never changes it. It lays `content/` out as the app's root
