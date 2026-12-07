@@ -25,7 +25,7 @@ import ctab_next  # noqa: E402
 
 FIX = HERE / 'fixtures' / 'next-app'
 HUB = Path(os.environ.get('CTAB_HUB') or (Path.home() / 'projects' / 'viz-extensions-hub'))
-MIN_CHECKS = 25
+MIN_CHECKS = 34
 RES = []
 
 
@@ -227,6 +227,72 @@ def main():
         chk('a data.queries spec builds GREEN with every query found', rc3 == 0 and len(built['queries']) == nq0, (rc3, len(built['queries'])))
         fm3 = json.loads((tmp / 'out3' / 'ctab-fields.json').read_text(encoding='utf-8'))
         chk('a data.queries spec maps the same fields as the flat one', fm3 == fm, (len(fm3), len(fm)))
+        # specVersion 2 (the current Next starter, from Celia's Long Wait apps 12/07/2026): data.queries is an OBJECT keyed by query id, each query
+        # carries sourceMap {S1: model} and fieldMap {F1: {name, objectName, sourceRef}}, fields are {field: 'F1', alias, aggregation: 'Sum'}.
+        # Built here from the fixture's own queries, so the reader must hand back exactly what the flat spec said.
+        def to_v2(src_queries, smap_as_string):
+            qs = {}
+            for q in src_queries:
+                inner = q['query']['query']
+                fmap, toks = {}, {}
+                for f in inner['fields'] + inner.get('filters', []):
+                    if f['field'] not in toks:
+                        obj, _, nm = f['field'].partition('.')
+                        toks[f['field']] = f'F{len(toks) + 1}'
+                        fmap[toks[f['field']]] = {'name': nm, 'objectName': obj, 'sourceRef': 'S1'}
+                v2 = {k: v for k, v in inner.items() if k not in ('sourceName', 'fields', 'filters')}
+                v2['sourceMap'] = {'S1': inner['sourceName'] if smap_as_string else {'name': inner['sourceName'], 'type': 'model'}}
+                v2['fieldMap'] = fmap
+                v2['fields'] = [dict(f, field=toks[f['field']], **({'aggregation': f['aggregation'].capitalize()} if f.get('aggregation') else {})) for f in inner['fields']]
+                v2['filters'] = [dict(f, field=toks[f['field']]) for f in inner.get('filters', [])]
+                v2['sort'] = [{'alias': inner['fields'][0]['alias'], 'direction': 'Asc'}]
+                qs[q['id']] = {'query': {'kind': 'semantic', 'query': v2}, 'options': q.get('options', {})}
+            return qs
+
+        def v1_core(q):
+            i = q['query']['query']
+            return json.dumps({k: i.get(k) for k in ('sourceName', 'fields', 'filters', 'limit')}, sort_keys=True)
+
+        v2dir = tmp / 'v2'
+        shutil.copytree(FIX, v2dir)
+        v2top = {k: v for k, v in base.items() if k not in ('queries', 'filters', 'parameters', 'fieldLinks')}
+        v2top['specVersion'] = 2
+        v2top['data'] = {'queries': to_v2(base['queries'], False), 'filters': [], 'parameters': [], 'fieldLinks': []}
+        (v2dir / 'src' / 'app.spec.json').write_text(json.dumps(v2top), encoding='utf-8')
+        chk('control: the v2 test spec holds Sum (capital S) and an object of queries', isinstance(v2top['data']['queries'], dict)
+            and any(f.get('aggregation') == 'Sum' for q in v2top['data']['queries'].values() for f in q['query']['query']['fields']))
+        rc5 = ctab_next.main(['build', str(v2dir), '--out', str(tmp / 'out5'), '--csv', str(csvp)])
+        p5 = tmp / 'out5' / 'app.spec.json'
+        built5 = ctab_next.normalise_spec(json.loads(p5.read_text(encoding='utf-8'))) if p5.exists() else {'queries': []}
+        chk('a specVersion 2 spec builds GREEN with every query found', rc5 == 0 and len(built5['queries']) == nq0, (rc5, len(built5['queries'])))
+        chk('v2 queries come back exactly as the flat spec said them (fields, aggregation lowercase, filters, limit, sourceName)',
+            [v1_core(q) for q in built5['queries']] == [v1_core(q) for q in base['queries']])
+        fm5 = json.loads((tmp / 'out5' / 'ctab-fields.json').read_text(encoding='utf-8')) if (tmp / 'out5' / 'ctab-fields.json').exists() else {}
+        chk('a specVersion 2 spec maps the same fields as the flat one', fm5 == fm, (len(fm5), len(fm)))
+        conv_s = ctab_next.normalise_spec({'data': {'queries': to_v2(base['queries'], True)}})
+        chk('a sourceMap entry written as a plain string gives the same sourceName', [v1_core(q) for q in conv_s['queries']] == [v1_core(q) for q in base['queries']])
+        bad_tok = tmp / 'badtok'
+        shutil.copytree(v2dir, bad_tok)
+        sp = json.loads((bad_tok / 'src' / 'app.spec.json').read_text(encoding='utf-8'))
+        next(iter(sp['data']['queries'].values()))['query']['query']['fields'][0]['field'] = 'F99'
+        (bad_tok / 'src' / 'app.spec.json').write_text(json.dumps(sp), encoding='utf-8')
+        chk('build is RED when a v2 field token is not in the fieldMap', ctab_next.main(['build', str(bad_tok), '--out', str(tmp / 'out6'), '--csv', str(csvp)]) == 1)
+        try:
+            ctab_next.normalise_spec(sp)
+            named = False
+        except ctab_next.Fail as e:
+            named = 'F99' in str(e) and 'fieldMap' in str(e)
+        chk('the v2 reader names the unknown token and the fieldMap in its error', named)
+        if rc5 == 0:
+            site5 = tmp / 'site5'
+            stage(tmp / 'out5', csvp, rows, site5)
+            srv5 = serve(site5)
+            got5 = draw(f'http://127.0.0.1:{srv5.server_port}/index.html')
+            srv5.shutdown()
+            bad5 = compare(got5, rows, 'v2')
+            chk('the v2 build DRAWS the same numbers as Python computes from the CSV', len(got5['regions']) == 4 and not bad5, bad5)
+        else:
+            chk('the v2 build DRAWS the same numbers as Python computes from the CSV', False, 'no v2 build to draw')
         noq = tmp / 'noq'
         shutil.copytree(FIX, noq)
         (noq / 'src' / 'app.spec.json').write_text(json.dumps({'name': 'x', 'data': {'filters': []}}), encoding='utf-8')

@@ -74,11 +74,69 @@ def match_key(semantic):
     return [norm(base), norm(re.sub(r'[0-9]+$', '', base))]
 
 
+def _name_of(v):
+    """A name held as a plain string or as an object with a name-like key (specVersion 2 sourceMap entries)."""
+    if isinstance(v, str):
+        return v
+    if isinstance(v, dict):
+        for k in ('name', 'modelName', 'apiName', 'label', 'id'):
+            if isinstance(v.get(k), str) and v[k]:
+                return v[k]
+    return ''
+
+
+def convert_v2_query(qid, entry):
+    """specVersion 2 (current Tableau Next starter, seen in Celia's Long Wait apps 12/07/2026): one query is
+    {query: {kind, query: {sourceMap: {S1: model}, fieldMap: {F1: {name, objectName, sourceRef}}, fields: [{field: 'F1', alias, aggregation?: 'Sum'}],
+    sort: [{alias, direction: 'Asc'}], ...}}}, with the query id as the key of data.queries. Returns the version 1 entry:
+    fields name 'Object.Name', aggregation in lowercase, sourceName from sourceMap. Every other key (filters, limit, sort, options) is kept.
+    A field token that fieldMap does not hold stops the build (Fail), so a half-read query can never ship."""
+    inner = entry
+    while isinstance(inner, dict) and 'fieldMap' not in inner and isinstance(inner.get('query'), dict):
+        inner = inner['query']
+    if not isinstance(inner, dict) or not isinstance(inner.get('fieldMap'), dict):
+        raise Fail(f'RED: query "{qid}" is in the specVersion 2 shape but has no fieldMap. Post the keys of this query (names only).')
+    fmap, smap = inner['fieldMap'], inner.get('sourceMap') if isinstance(inner.get('sourceMap'), dict) else {}
+
+    def semantic(token, where):
+        f = fmap.get(token)
+        if not isinstance(f, dict) or not f.get('name'):
+            raise Fail(f'RED: query "{qid}" {where} uses field token "{token}", which its fieldMap does not hold (it holds {sorted(fmap)}).')
+        return f'{f["objectName"]}.{f["name"]}' if f.get('objectName') else f['name']
+
+    out = {k: v for k, v in inner.items() if k not in ('sourceMap', 'fieldMap')}
+    fields = []
+    for f in inner.get('fields', []):
+        g = dict(f)
+        g['field'] = semantic(f.get('field'), 'fields')
+        if g.get('aggregation'):
+            g['aggregation'] = str(g['aggregation']).lower()
+        fields.append(g)
+    out['fields'] = fields
+    out['filters'] = [dict(f, field=semantic(f['field'], 'filters')) if f.get('field') in fmap else f for f in inner.get('filters', [])]
+    if not out.get('sourceName'):
+        toks = {fmap[f.get('field')].get('sourceRef') for f in inner.get('fields', []) if isinstance(fmap.get(f.get('field')), dict)}
+        names = [_name_of(smap.get(t)) for t in toks if t in smap] or [_name_of(v) for v in smap.values()]
+        out['sourceName'] = next((n for n in names if n), '')
+    conv = {'id': qid, 'query': {'kind': 'semantic', 'query': out}}
+    if isinstance(entry, dict) and isinstance(entry.get('options'), dict):
+        conv['options'] = entry['options']
+    return conv
+
+
 def normalise_spec(spec):
-    """Next specs seen so far keep queries at the top (fixture) or under data (Celia's real app, specVersion 1). Lift them to spec['queries']."""
+    """Next specs seen so far keep queries at the top (fixture), under data as a list (Celia's first real app, specVersion 1),
+    or under data as an object keyed by query id (specVersion 2, the current starter). Lift all three to a version 1 list in
+    spec['queries']; the original data.queries is left as it was."""
     if not isinstance(spec.get('queries'), list):
         data = spec.get('data') if isinstance(spec.get('data'), dict) else {}
-        spec['queries'] = data.get('queries') if isinstance(data.get('queries'), list) else []
+        q = data.get('queries') if data.get('queries') is not None else spec.get('queries')
+        if isinstance(q, list):
+            spec['queries'] = q
+        elif isinstance(q, dict):
+            spec['queries'] = [convert_v2_query(k, v) for k, v in q.items()]
+        else:
+            spec['queries'] = []
     return spec
 
 
